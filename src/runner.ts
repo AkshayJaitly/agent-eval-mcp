@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { redact } from "./redact.js";
 import { score, type ScoreResult } from "./scorers.js";
 import type { EvalCase, Suite } from "./suite.js";
 import { callAgent } from "./targets.js";
@@ -61,7 +62,14 @@ async function runCase(suite: Suite, c: EvalCase): Promise<CaseResult> {
     const scores = res.error
       ? [{ scorer: c.scorers[0].type, pass: false, detail: `agent error: ${res.error}` } as ScoreResult]
       : c.scorers.map((s) => score(s, res.output, res.latencyMs));
-    trials.push({ ...res, scores, pass: !res.error && scores.every((s) => s.pass) });
+    // Score the raw output, then redact secrets before anything is stored or returned.
+    trials.push({
+      output: redact(res.output),
+      latencyMs: res.latencyMs,
+      error: res.error ? redact(res.error) : undefined,
+      scores: scores.map((s) => ({ ...s, detail: redact(s.detail) })),
+      pass: !res.error && scores.every((s) => s.pass),
+    });
   }
   return { id: c.id, tags: c.tags, required: c.required, pass: trials.every((t) => t.pass), trials };
 }

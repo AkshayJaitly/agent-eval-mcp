@@ -1,6 +1,6 @@
 {
   "name": "agent-eval-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "MCP server and CLI for evaluating AI agents: suites, scorers, sandboxed runs, regression diffs and CI gates.",
   "main": "dist/server.js",
   "scripts": {

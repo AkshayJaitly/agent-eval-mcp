@@ -96,6 +96,15 @@ export const SCORERS: { type: Scorer["type"]; checks: string }[] = [
   { type: "tool_called", checks: "Agent called a named tool" },
 ];
 
+export const GUARDS = [
+  { risk: "Running arbitrary programs", guard: "Allow-listed agent commands only, no inline-code flags (-e, -c, --import), scripts must live in the agents folder." },
+  { risk: "Reading arbitrary files", guard: "Suites load only from one folder, symlinks resolved; parse errors never echo file contents." },
+  { risk: "SSRF to internal services", guard: "HTTP agent targets must be on a host allowlist; cloud metadata IPs are blocked by default." },
+  { risk: "Unauthenticated access", guard: "Constant-time bearer token; refuses to bind beyond loopback without one; Host/Origin checks." },
+  { risk: "Resource exhaustion", guard: "Concurrent-run cap, 1 MB requests, capped cases, trials, timeouts and agent output." },
+  { risk: "Secrets in agent output", guard: "Keys, tokens, JWTs and card numbers masked before saving or returning. Scorers still see raw output to catch the leak." },
+];
+
 // Sample diff for the regression section (illustrative run ids).
 export const DIFF = {
   baseline: "2026-12-01T16-02-11Z-a41c09",

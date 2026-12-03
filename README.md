@@ -138,15 +138,31 @@ See `.github/workflows/ci.yml`. The site in `site/` deploys to GitHub Pages via 
 
 Live demo: https://akshayjaitly.github.io/agent-eval-mcp/
 
+## Security and guardrails
+
+A suite names the program the harness executes, so a suite file is effectively code. Over MCP, and especially over HTTP, the server treats it that way:
+
+| Risk | Guardrail | Setting |
+| --- | --- | --- |
+| Running arbitrary programs | Agent commands must be bare names on an allowlist; inline-code flags (`-e`, `-c`, `--import`, `-m`, …) are rejected; the script must live in the agents folder | `AGENT_EVAL_ALLOWED_COMMANDS` (default `node,python3,python`), `AGENT_EVAL_AGENTS_DIR` |
+| Reading arbitrary files | Suites load only from one folder (symlinks resolved), only `.yaml`/`.yml`/`.json`; parse errors never echo file contents | `AGENT_EVAL_SUITES_DIR` (default: working dir) |
+| SSRF to internal services | HTTP agent targets must be on a host allowlist (cloud metadata IPs are blocked by default) | `AGENT_EVAL_ALLOWED_HOSTS` (default loopback) |
+| Unauthenticated access | Bearer token, compared in constant time; the server refuses to bind beyond loopback without one; Host/Origin checks against DNS rebinding | `AGENT_EVAL_TOKEN` (24+ chars) |
+| Resource exhaustion | Concurrent-run cap, 1 MB request bodies, capped cases (1,000), trials (10), timeouts (5 min) and agent output (10 MB) | `AGENT_EVAL_MAX_RUNS` (default 2) |
+| Secrets in output | API keys, GitHub/AWS/Slack tokens, JWTs, bearer tokens, private keys and Luhn-valid card numbers are masked before runs are saved or returned. Scorers still see the raw output, so a `not_contains` check catches the leak | always on |
+| Env leakage to agents | Agents run in a temp folder with only `PATH` plus an explicit env allowlist | `allowEnv` per suite |
+
+The local CLI is not restricted: it runs suites you wrote, on your machine. Each guardrail has a test in `test/harness.test.ts`.
+
 ## Limits
 
-- The sandbox is process-level. For untrusted agent code, run the harness inside a container.
+- The sandbox is process-level. For untrusted agent code, also run the harness inside a container with no network egress.
 - Scorers are deterministic. LLM-as-judge scoring is on the roadmap; deterministic checks come first because they're cheap, fast and don't drift.
 
 ## Development
 
 ```bash
-npm test      # vitest: scorers, suite parsing, runner, timeouts, env isolation, required cases,
+npm test      # vitest: scorers, suite parsing, runner, timeouts, env isolation, required cases, guardrails,
               # MCP 2026-07-28 over two load-balanced instances, and 2025-era clients
 ```
 

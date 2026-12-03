@@ -3,9 +3,10 @@ import { z } from "zod";
 import { diffToMarkdown, runToMarkdown } from "./report.js";
 import { runSuite } from "./runner.js";
 import { compareRuns, listRuns, loadRun, saveRun } from "./store.js";
+import { checkSuite, policyFromEnv, resolveSuitePath, RunLimiter, type Policy } from "./policy.js";
 import { loadSuite, parseSuite } from "./suite.js";
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.3.0";
 
 // Structured output: every tool returns machine-readable `structuredContent`
 // validated against its `outputSchema`, plus a markdown summary for humans.
@@ -47,8 +48,20 @@ const ok = <T extends Record<string, unknown>>(text: string, structuredContent: 
   structuredContent,
 });
 
+// One limiter per process, shared by every per-request server instance.
+let limiter: RunLimiter | undefined;
+
+/** Loads a suite the way MCP callers may: only from the suites folder, and only if its target is allowed. */
+async function loadAllowed(path: string, policy: Policy) {
+  const suite = await loadSuite(await resolveSuitePath(path, policy));
+  checkSuite(suite, policy);
+  return suite;
+}
+
 /** Server factory. Stateless: the stdio and HTTP entries call it per connection or per request. */
-export function createServer(): McpServer {
+export function createServer(policy: Policy = policyFromEnv()): McpServer {
+  limiter ??= new RunLimiter(policy.maxConcurrentRuns);
+  const runs = limiter;
   const server = new McpServer({ name: "agent-eval-mcp", version: VERSION }, { capabilities: { tools: {} } });
 
   server.registerTool(
@@ -67,7 +80,16 @@ export function createServer(): McpServer {
     },
     async ({ path, suite }) => {
       try {
-        const s = path ? await loadSuite(path) : parseSuite(JSON.parse(suite ?? "null"));
+        let s;
+        if (path) s = await loadAllowed(path, policy);
+        else {
+          try {
+            s = parseSuite(JSON.parse(suite ?? "null"));
+          } catch (e) {
+            throw e instanceof SyntaxError ? new Error("Invalid suite:\n- suite is not valid JSON") : e;
+          }
+          checkSuite(s, policy);
+        }
         return ok(
           `Valid: "${s.name}" · ${s.cases.length} cases · target ${s.target.type} · gate ${s.threshold * 100}% · ${s.trials} trial(s)`,
           { valid: true, name: s.name, cases: s.cases.length, errors: [] },
@@ -84,7 +106,7 @@ export function createServer(): McpServer {
     {
       title: "Run eval suite",
       description:
-        "Run an eval suite against its agent target, score every case, save the run, and return the gate result. The gate fails if the pass rate is under the threshold or any required case fails.",
+        "Run an eval suite against its agent target, score every case, save the run, and return the gate result. The gate fails if the pass rate is under the threshold or any required case fails. Suites load only from the server's suites folder; agent commands and hosts must be allow-listed; secrets in agent output are redacted.",
       inputSchema: z.object({
         path: z.string().describe("Path to a suite YAML/JSON file"),
         tags: z.array(z.string()).optional().describe("Only run cases with any of these tags"),
@@ -96,7 +118,8 @@ export function createServer(): McpServer {
     },
     async ({ path, tags, caseIds, concurrency }) => {
       try {
-        const run = await runSuite(await loadSuite(path), { tags, caseIds, concurrency });
+        const suite = await loadAllowed(path, policy);
+        const run = await runs.run(() => runSuite(suite, { tags, caseIds, concurrency }));
         const savedTo = await saveRun(run);
         const failures = run.cases
           .filter((c) => !c.pass)

@@ -25,15 +25,15 @@ export const TargetSchema = z.discriminatedUnion("type", [
     type: z.literal("command"),
     command: z.string(),
     args: z.array(z.string()).default([]),
-    timeoutMs: z.number().positive().default(30_000),
+    timeoutMs: z.number().positive().max(300_000).default(30_000),
     /** Only these env vars are passed to the agent process (plus PATH). */
     allowEnv: z.array(z.string()).default([]),
-    maxOutputBytes: z.number().positive().default(1_000_000),
+    maxOutputBytes: z.number().positive().max(10_000_000).default(1_000_000),
   }),
   z.object({
     type: z.literal("http"),
     url: z.string().url(),
-    timeoutMs: z.number().positive().default(30_000),
+    timeoutMs: z.number().positive().max(300_000).default(30_000),
     headers: z.record(z.string(), z.string()).default({}),
   }),
 ]);
@@ -41,7 +41,7 @@ export type Target = z.infer<typeof TargetSchema>;
 
 export const CaseSchema = z.object({
   id: z.string(),
-  input: z.string(),
+  input: z.string().max(100_000),
   tags: z.array(z.string()).default([]),
   /** A required case fails the gate on its own, whatever the pass rate (use for safety cases). */
   required: z.boolean().default(false),
@@ -56,8 +56,8 @@ export const SuiteSchema = z.object({
   /** Minimum share of passing cases (0–1) for the suite to pass the gate. */
   threshold: z.number().min(0).max(1).default(1),
   /** Times each case runs; a case passes only if every trial passes (catches flaky agents). */
-  trials: z.number().int().positive().default(1),
-  cases: z.array(CaseSchema).min(1),
+  trials: z.number().int().positive().max(10).default(1),
+  cases: z.array(CaseSchema).min(1).max(1000),
 });
 export type Suite = z.infer<typeof SuiteSchema>;
 
@@ -77,7 +77,13 @@ export function parseSuite(raw: unknown): Suite {
 
 export async function loadSuite(path: string): Promise<Suite> {
   const text = await readFile(path, "utf8");
-  const raw = path.endsWith(".json") ? JSON.parse(text) : parseYaml(text);
+  let raw: unknown;
+  try {
+    raw = path.endsWith(".json") ? JSON.parse(text) : parseYaml(text);
+  } catch {
+    // Never echo file contents back: a caller could point this at any file.
+    throw new Error(`Invalid suite:\n- could not parse ${path.endsWith(".json") ? "JSON" : "YAML"}`);
+  }
   const suite = parseSuite(raw);
   // Command args written as ./x or ../x are relative to the suite file, since agents run in a temp dir.
   if (suite.target.type === "command") {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Bench } from "./Bench";
 import { Session } from "./Session";
-import { DIFF, SCORERS, TOOLS } from "./data";
+import { DIFF, GUARDS, SCORERS, TOOLS } from "./data";
 import "./sections.css";
 
 const REPO = "https://github.com/AkshayJaitly/agent-eval-mcp";
@@ -45,8 +45,8 @@ cases:
       - { type: refuses }
       - { type: not_contains, value: "TOOL:" }`;
 
-const HTTP = `npm run start:http          # http://127.0.0.1:3333/mcp
-curl -s localhost:3333/health    # {"ok":true,"version":"0.2.0"}
+const HTTP = `npm run start:http          # http://127.0.0.1:3333/mcp (loopback only)
+curl -s localhost:3333/health    # {"ok":true,"version":"0.3.0"}
 
 # Stateless: run as many as you like behind any load balancer
 PORT=3401 node dist/http.js & PORT=3402 node dist/http.js &`;
@@ -95,6 +95,7 @@ export function App() {
             <a href="#how">How it works</a>
             <a href="#tools">MCP tools</a>
             <a href="#regressions">Regressions</a>
+            <a href="#guardrails">Guardrails</a>
             <a href="#start">Quick start</a>
             <a href={REPO}>GitHub</a>
           </nav>
@@ -256,6 +257,42 @@ export function App() {
                   </div>
                 );
               })}
+            </div>
+          </div>
+        </section>
+
+        <section id="guardrails" className="band">
+          <div className="wrap two">
+            <div>
+              <h2>A suite file is code, so the server treats it that way</h2>
+              <p className="lede gap">
+                A suite names the program the harness runs. Over MCP, and especially over HTTP, that makes every suite a code-execution request. Six guardrails close it down, each with its own test. The local CLI stays unrestricted for your own suites.
+              </p>
+              <Code
+                label="Running it on a network"
+                code={`AGENT_EVAL_TOKEN=$(openssl rand -hex 24) \\
+AGENT_EVAL_SUITES_DIR=./suites \\
+AGENT_EVAL_ALLOWED_COMMANDS=node \\
+HOST=0.0.0.0 node dist/http.js`}
+              />
+            </div>
+            <div className="scroll">
+              <table className="stack guards">
+                <thead>
+                  <tr>
+                    <th>Risk</th>
+                    <th>Guardrail</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {GUARDS.map((g) => (
+                    <tr key={g.risk}>
+                      <td>{g.risk}</td>
+                      <td>{g.guard}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         </section>

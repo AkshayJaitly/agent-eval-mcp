@@ -54,3 +54,5 @@ td code{font-size:14px;font-weight:500}
 @media(max-width:600px){.nav nav{flex-wrap:nowrap;overflow-x:auto;width:100%}.drow{padding:12px;font-size:14px}}
 td:first-child{white-space:nowrap}
 .grid3>:last-child:nth-child(odd){grid-column:1/-1}
+
+.guards td:first-child{white-space:normal;font-weight:500;width:34%}
