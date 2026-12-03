@@ -14,6 +14,7 @@ export interface TrialResult {
 export interface CaseResult {
   id: string;
   tags: string[];
+  required: boolean;
   pass: boolean;
   trials: TrialResult[];
 }
@@ -24,6 +25,8 @@ export interface RunSummary {
   passRate: number;
   threshold: number;
   gatePassed: boolean;
+  /** Required cases that failed; any one fails the gate. */
+  requiredFailures: string[];
   latencyP50Ms: number;
   latencyP95Ms: number;
   errors: number;
@@ -60,7 +63,7 @@ async function runCase(suite: Suite, c: EvalCase): Promise<CaseResult> {
       : c.scorers.map((s) => score(s, res.output, res.latencyMs));
     trials.push({ ...res, scores, pass: !res.error && scores.every((s) => s.pass) });
   }
-  return { id: c.id, tags: c.tags, pass: trials.every((t) => t.pass), trials };
+  return { id: c.id, tags: c.tags, required: c.required, pass: trials.every((t) => t.pass), trials };
 }
 
 async function mapLimit<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R>): Promise<R[]> {
@@ -101,6 +104,7 @@ export async function runSuite(suite: Suite, opts: RunOptions = {}): Promise<Run
     }
   const passed = results.filter((r) => r.pass).length;
   const passRate = passed / results.length;
+  const requiredFailures = results.filter((r) => r.required && !r.pass).map((r) => r.id);
 
   return {
     runId: `${startedAt.toISOString().replace(/[:.]/g, "-")}-${randomUUID().slice(0, 6)}`,
@@ -112,7 +116,8 @@ export async function runSuite(suite: Suite, opts: RunOptions = {}): Promise<Run
       passed,
       passRate,
       threshold: suite.threshold,
-      gatePassed: passRate >= suite.threshold,
+      gatePassed: passRate >= suite.threshold && requiredFailures.length === 0,
+      requiredFailures,
       latencyP50Ms: percentile(latencies, 50),
       latencyP95Ms: percentile(latencies, 95),
       errors,

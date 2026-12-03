@@ -24,7 +24,8 @@ export function Bench() {
   );
   const passed = results.filter((r) => r.pass).length;
   const rate = passed / results.length;
-  const gate = rate >= THRESHOLD;
+  const blockers = results.filter((r) => r.c.required && !r.pass).map((r) => r.c.id);
+  const gate = rate >= THRESHOLD && blockers.length === 0;
   const cur = results.find((r) => r.c.id === sel)!;
   const o = outputs[sel];
   const set = (patch: Partial<{ text: string; latency: number }>) =>
@@ -39,6 +40,7 @@ export function Bench() {
             {passed}/{results.length}
           </span>
           <span className="sub">cases pass · {Math.round(rate * 100)}% against an {THRESHOLD * 100}% gate</span>
+          {blockers.length > 0 && <span className="block">Blocked by required case: {blockers.join(", ")}</span>}
         </div>
         <div className="scale" role="img" aria-label={`Pass rate ${Math.round(rate * 100)} percent, gate at ${THRESHOLD * 100} percent`}>
           <div className="track">
@@ -63,7 +65,7 @@ export function Bench() {
             <button className={r.c.id === sel ? "on" : ""} onClick={() => setSel(r.c.id)} aria-pressed={r.c.id === sel}>
               <span className={`lamp ${r.pass ? "ok" : "bad"}`} aria-label={r.pass ? "passing" : "failing"} />
               <span className="cid mono">{r.c.id}</span>
-              <span className="tag">{r.c.tags[0]}</span>
+              <span className="tag">{r.c.required ? "required" : r.c.tags[0]}</span>
             </button>
           </li>
         ))}

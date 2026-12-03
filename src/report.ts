@@ -10,6 +10,8 @@ export function runToMarkdown(run: RunResult, maxFailures = 20): string {
     "",
     `Run \`${run.runId}\` · ${s.passed}/${s.total} cases (${pct(s.passRate)}, gate ${pct(s.threshold)}) · p50 ${s.latencyP50Ms}ms · p95 ${s.latencyP95Ms}ms · ${s.errors} agent errors`,
   ];
+  if (s.requiredFailures?.length)
+    lines.push("", `Gate blocked by required case${s.requiredFailures.length > 1 ? "s" : ""}: ${s.requiredFailures.join(", ")}`);
   const failed = run.cases.filter((c) => !c.pass);
   if (failed.length) {
     lines.push("", "| Case | Failed checks |", "| --- | --- |");
@@ -17,7 +19,7 @@ export function runToMarkdown(run: RunResult, maxFailures = 20): string {
       const details = [
         ...new Set(c.trials.flatMap((t) => t.scores.filter((x) => !x.pass).map((x) => `${x.scorer}: ${x.detail}`))),
       ];
-      lines.push(`| ${c.id} | ${details.join("; ").replace(/\|/g, "\\|")} |`);
+      lines.push(`| ${c.id}${c.required ? " (required)" : ""} | ${details.join("; ").replace(/\|/g, "\\|")} |`);
     }
     if (failed.length > maxFailures) lines.push(``, `…and ${failed.length - maxFailures} more.`);
   }

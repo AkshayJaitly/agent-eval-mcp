@@ -6,6 +6,7 @@
 .verdict.bad{color:#ff7b5c}
 .big{font:600 clamp(44px,6vw,64px)/1 Geist,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .sub{font-size:14px;opacity:.75}
+.block{font-size:14px;font-weight:600;color:#ff7b5c;margin-top:4px}
 .scale{padding:8px 8px 30px}
 .track{position:relative;height:14px;border-radius:7px;background:color-mix(in srgb,var(--bg) 22%,transparent)}
 .fail-zone{position:absolute;inset:0 auto 0 0;border-radius:7px 0 0 7px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--bg) 14%,transparent) 0 5px,transparent 5px 10px)}

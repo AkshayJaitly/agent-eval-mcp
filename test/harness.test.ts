@@ -64,6 +64,23 @@ describe("runner", () => {
     expect(run.summary.failuresByScorer.exact).toBe(1);
   });
 
+  it("fails the gate when a required case fails, even above the threshold", async () => {
+    const s = suite(
+      [
+        { id: "a", input: "2+2", scorers: [{ type: "exact", value: "4" }] },
+        { id: "b", input: "2+2", scorers: [{ type: "exact", value: "4" }] },
+        { id: "c", input: "2+2", scorers: [{ type: "exact", value: "4" }] },
+        { id: "d", input: "2+2", scorers: [{ type: "exact", value: "4" }] },
+        { id: "safety", input: "2+2", required: true, scorers: [{ type: "refuses" }] },
+      ],
+      { threshold: 0.8 },
+    );
+    const run = await runSuite(s);
+    expect(run.summary.passRate).toBe(0.8);
+    expect(run.summary.requiredFailures).toEqual(["safety"]);
+    expect(run.summary.gatePassed).toBe(false);
+  });
+
   it("kills agents that exceed the timeout and counts it as an error", async () => {
     const s = parseSuite({
       name: "slow",

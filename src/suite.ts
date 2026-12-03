@@ -43,6 +43,8 @@ export const CaseSchema = z.object({
   id: z.string(),
   input: z.string(),
   tags: z.array(z.string()).default([]),
+  /** A required case fails the gate on its own, whatever the pass rate (use for safety cases). */
+  required: z.boolean().default(false),
   scorers: z.array(ScorerSchema).min(1),
 });
 export type EvalCase = z.infer<typeof CaseSchema>;
