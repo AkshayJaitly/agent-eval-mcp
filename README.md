@@ -1,5 +1,7 @@
 # agent-eval-mcp
 
+**[Live demo](https://akshayjaitly.github.io/agent-eval-mcp/)**
+
 An MCP server and CLI for evaluating AI agents. Write a suite of cases in YAML, point it at any agent (a command or an HTTP endpoint), and get scored runs, regression diffs against a baseline, and a pass/fail gate for CI.
 
 Any MCP client (Claude Desktop, Claude Code, Cursor) can call it, so an agent can run evals on itself while you work on it.
@@ -84,7 +86,9 @@ cases:
 agent-eval run suites/agent.yaml --baseline <last-good-run-id>
 ```
 
-See `.github/workflows/ci.yml`.
+See `.github/workflows/ci.yml`. The site in `site/` deploys to GitHub Pages via `.github/workflows/pages.yml`.
+
+Live demo: https://akshayjaitly.github.io/agent-eval-mcp/
 
 ## Limits
 
