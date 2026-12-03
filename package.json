@@ -1,22 +1,24 @@
 {
   "name": "agent-eval-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server and CLI for evaluating AI agents: suites, scorers, sandboxed runs, regression diffs and CI gates.",
   "main": "dist/server.js",
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
-    "start": "node dist/server.js",
-    "eval": "tsx src/cli.ts"
+    "start": "node dist/stdio.js",
+    "eval": "tsx src/cli.ts",
+    "start:http": "node dist/http.js"
   },
   "author": "Akshay Jaitly",
   "license": "MIT",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/server": "^2.4.0",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
     "@types/node": "^26.6.11",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
@@ -24,7 +26,11 @@
   },
   "type": "module",
   "bin": {
-    "agent-eval-mcp": "dist/server.js",
+    "agent-eval-mcp": "dist/stdio.js",
+    "agent-eval-mcp-http": "dist/http.js",
     "agent-eval": "dist/cli.js"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

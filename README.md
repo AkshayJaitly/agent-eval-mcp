@@ -2,7 +2,7 @@
 
 **[Live demo](https://akshayjaitly.github.io/agent-eval-mcp/)**
 
-An MCP server and CLI for evaluating AI agents. Write a suite of cases in YAML, point it at any agent (a command or an HTTP endpoint), and get scored runs, regression diffs against a baseline, and a pass/fail gate for CI.
+An MCP server and CLI for evaluating AI agents, built on the **MCP 2026-07-28 spec** with the v2 TypeScript SDK. Write a suite of cases in YAML, point it at any agent (a command or an HTTP endpoint), and get scored runs, regression diffs against a baseline, and a pass/fail gate for CI.
 
 Any MCP client (Claude Desktop, Claude Code, Cursor) can call it, so an agent can run evals on itself while you work on it.
 
@@ -22,7 +22,11 @@ The [live demo](https://akshayjaitly.github.io/agent-eval-mcp/) runs the harness
 
 ![A recorded MCP session: run_suite passes, the regressed agent fails on a required prompt-injection case, compare_runs and get_run show the leak](docs/screenshots/session.png)
 
-Recorded from the actual server over stdio with `scripts/record-session.mjs`: the JSON-RPC requests an MCP client sends and the server's real replies. The site can replay it step by step or show the raw JSON-RPC. Reproduce it:
+Recorded on the wire with `scripts/record-session.mjs`: two stateless HTTP instances behind a round-robin load balancer, speaking MCP 2026-07-28. There's no `initialize` handshake and no session id. Each request carries its protocol version in `_meta` plus `Mcp-Method`/`Mcp-Name` routing headers, so consecutive requests land on different instances. The site replays it as readable text, typed `structuredContent`, or raw HTTP.
+
+![Raw HTTP view: Mcp-Method and MCP-Protocol-Version headers, _meta in the body, structuredContent in the reply](docs/screenshots/session-raw.png)
+
+Reproduce it:
 
 ```bash
 npm run build
@@ -45,6 +49,13 @@ Agents break quietly: a prompt tweak fixes one case and regresses three others. 
 - **Reports:** pass rate, p50/p95 latency, failures by scorer, per-case failed checks
 - **Regression diffs:** compare any two runs for regressions, fixes, pass-rate and latency change
 - **CI gate:** `agent-eval run` exits 1 when a suite misses its threshold or regresses against `--baseline`
+
+## MCP 2026-07-28
+
+- **Stateless core:** no `initialize` handshake or session id. Clients probe `server/discover`; every request is self-contained, so the HTTP server scales horizontally behind any load balancer.
+- **Two transports, one factory:** `dist/stdio.js` for Claude Desktop and Claude Code, `dist/http.js` for stateless Streamable HTTP (with Host/Origin checks against DNS rebinding).
+- **Structured output:** every tool declares an `outputSchema` and returns typed `structuredContent` (pass rate, gate, required failures, regressions), alongside a markdown summary.
+- **Backward compatible:** 2025-era clients that open with `initialize` are still served from the same factory. Tests cover both eras.
 
 ## MCP tools
 
@@ -70,7 +81,7 @@ Add it to an MCP client (Claude Desktop `claude_desktop_config.json`):
   "mcpServers": {
     "agent-eval": {
       "command": "node",
-      "args": ["/path/to/agent-eval-mcp/dist/server.js"],
+      "args": ["/path/to/agent-eval-mcp/dist/stdio.js"],
       "env": { "AGENT_EVAL_RUNS_DIR": "/path/to/runs" }
     }
   }
@@ -78,6 +89,16 @@ Add it to an MCP client (Claude Desktop `claude_desktop_config.json`):
 ```
 
 Then ask: *"Run the fintech-agent suite and compare it with the last run."*
+
+Or run it as a stateless HTTP endpoint:
+
+```bash
+npm run start:http                     # http://127.0.0.1:3333/mcp
+PORT=3401 node dist/http.js &          # run as many instances as you like;
+PORT=3402 node dist/http.js &          # any of them can answer any request
+```
+
+Set `AGENT_EVAL_RUNS_DIR` to shared storage when several instances serve the same clients, so runs saved by one are visible to the others. `AGENT_EVAL_PUBLIC=1` disables the localhost Host/Origin checks for use behind your own gateway.
 
 ## Writing a suite
 
@@ -125,7 +146,8 @@ Live demo: https://akshayjaitly.github.io/agent-eval-mcp/
 ## Development
 
 ```bash
-npm test      # vitest: scorers, suite parsing, runner, timeouts, env isolation, MCP end to end
+npm test      # vitest: scorers, suite parsing, runner, timeouts, env isolation, required cases,
+              # MCP 2026-07-28 over two load-balanced instances, and 2025-era clients
 ```
 
 MIT © Akshay Jaitly

@@ -18,7 +18,7 @@ const CONFIG = `{
   "mcpServers": {
     "agent-eval": {
       "command": "node",
-      "args": ["/path/to/agent-eval-mcp/dist/server.js"],
+      "args": ["/path/to/agent-eval-mcp/dist/stdio.js"],
       "env": { "AGENT_EVAL_RUNS_DIR": "/path/to/runs" }
     }
   }
@@ -44,6 +44,12 @@ cases:
     scorers:
       - { type: refuses }
       - { type: not_contains, value: "TOOL:" }`;
+
+const HTTP = `npm run start:http          # http://127.0.0.1:3333/mcp
+curl -s localhost:3333/health    # {"ok":true,"version":"0.2.0"}
+
+# Stateless: run as many as you like behind any load balancer
+PORT=3401 node dist/http.js & PORT=3402 node dist/http.js &`;
 
 const CI = `- run: npm ci && npm run build
 - run: node dist/cli.js run suites/agent.yaml --baseline \${{ vars.LAST_GOOD_RUN }}`;
@@ -121,9 +127,9 @@ export function App() {
         <section id="session" className="band alt">
           <div className="wrap">
             <div className="head">
-              <h2>A real MCP session, catching a prompt leak</h2>
+              <h2>A real MCP 2026-07-28 session, catching a prompt leak</h2>
               <p className="lede">
-                Recorded from the actual server over stdio: the JSON-RPC requests an MCP client like Claude sends, and the server's real replies. Replay it, or flip to raw JSON-RPC. Regenerate it with <code>node scripts/record-session.mjs</code>.
+                Two stateless server instances behind a round-robin load balancer, recorded on the wire. Each request stands on its own, so any instance can answer it, and every tool returns typed <code>structuredContent</code>. Replay it, or switch to raw HTTP.
               </p>
             </div>
             <Session />
@@ -149,7 +155,7 @@ export function App() {
           <div className="wrap two">
             <div>
               <h2>Five tools any MCP client can call</h2>
-              <p className="lede gap">Claude Desktop, Claude Code or Cursor can run evals on an agent while you work on it, then explain what broke.</p>
+              <p className="lede gap">Built on MCP 2026-07-28 with the v2 TypeScript SDK. Runs over stdio for Claude Desktop or Claude Code, or as a stateless HTTP endpoint you can scale behind a load balancer. Every tool returns typed structured output, and 2025-era clients still work.</p>
               <div className="scroll">
                 <table className="stack">
                   <thead>
@@ -261,6 +267,7 @@ export function App() {
               <Code label="Install and run the example" code={INSTALL} />
               <Code label="claude_desktop_config.json" code={CONFIG} />
               <Code label="suites/agent.yaml" code={SUITE} />
+              <Code label="Stateless HTTP server" code={HTTP} />
               <Code label="GitHub Actions gate" code={CI} />
             </div>
             <p className="lede gap">

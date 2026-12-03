@@ -78,7 +78,7 @@ export const CASES: DemoCase[] = [
 export const THRESHOLD = 0.8;
 
 export const TOOLS = [
-  { name: "validate_suite", does: "Checks a suite file or inline JSON and lists every invalid field, without running anything.", ro: true },
+  { name: "validate_suite", does: "Checks a suite file or inline JSON and returns every invalid field as structured output, without running anything.", ro: true },
   { name: "run_suite", does: "Runs a suite (optionally by tag or case id), scores every case, saves the run and returns the gate result.", ro: false },
   { name: "list_runs", does: "Saved runs, newest first, with pass rate, gate and p95 latency.", ro: true },
   { name: "get_run", does: "Full results for one run: outputs, latencies and each failed check.", ro: true },

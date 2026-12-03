@@ -1,5 +1,5 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { createMcpHandler } from "@modelcontextprotocol/server";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -122,20 +122,8 @@ describe("compareRuns", () => {
   });
 });
 
-describe("MCP server", () => {
-  it("exposes the tools and runs a suite end to end", async () => {
-    process.env.AGENT_EVAL_RUNS_DIR = await mkdtemp(join(tmpdir(), "runs-"));
-    const [clientT, serverT] = InMemoryTransport.createLinkedPair();
-    await createServer().connect(serverT);
-    const client = new Client({ name: "test", version: "0" });
-    await client.connect(clientT);
-
-    const tools = (await client.listTools()).tools.map((t) => t.name).sort();
-    expect(tools).toEqual(["compare_runs", "get_run", "list_runs", "run_suite", "validate_suite"]);
-
-    const bad = await client.callTool({ name: "validate_suite", arguments: { suite: '{"name":"x"}' } });
-    expect(bad.isError).toBe(true);
-
+describe("MCP server (spec 2026-07-28)", () => {
+  const writeSuite = async () => {
     const dir = await mkdtemp(join(tmpdir(), "suite-"));
     const path = join(dir, "s.json");
     await writeFile(
@@ -146,8 +134,54 @@ describe("MCP server", () => {
         cases: [{ id: "math", input: "2+2", scorers: [{ type: "exact", value: "4" }] }],
       }),
     );
-    const res = await client.callTool({ name: "run_suite", arguments: { path } });
-    const out = (res.content as { text: string }[])[0].text;
-    expect(out).toMatch(/mcp — PASS/);
+    return path;
+  };
+
+  // Two independent handler instances behind a round-robin "load balancer":
+  // the stateless core means any request can land on either one.
+  const connect = async (mode: "legacy" | { pin: string }) => {
+    const instances = [createMcpHandler(() => createServer()), createMcpHandler(() => createServer())];
+    let n = 0;
+    const hits = new Set<number>();
+    const lb = (url: string | URL | Request, init?: RequestInit) => {
+      const i = n++ % 2;
+      hits.add(i);
+      return instances[i].fetch(new Request(url, init));
+    };
+    const client = new Client({ name: "test", version: "0" }, { versionNegotiation: { mode } });
+    await client.connect(new StreamableHTTPClientTransport(new URL("http://localhost/mcp"), { fetch: lb as typeof fetch }));
+    return { client, hits };
+  };
+
+  it("serves 2026-07-28 statelessly with structured output", async () => {
+    process.env.AGENT_EVAL_RUNS_DIR = await mkdtemp(join(tmpdir(), "runs-"));
+    const { client, hits } = await connect({ pin: "2026-07-28" });
+    expect(client.getNegotiatedProtocolVersion()).toBe("2026-07-28");
+
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name).sort()).toEqual(["compare_runs", "get_run", "list_runs", "run_suite", "validate_suite"]);
+    expect(tools.every((t) => t.outputSchema)).toBe(true);
+
+    const bad = await client.callTool({ name: "validate_suite", arguments: { suite: '{"name":"x"}' } });
+    expect(bad.isError).toBe(true);
+    expect((bad.structuredContent as { valid: boolean }).valid).toBe(false);
+
+    const res = await client.callTool({ name: "run_suite", arguments: { path: await writeSuite() } });
+    const out = res.structuredContent as { runId: string; summary: { gatePassed: boolean; passed: number } };
+    expect(out.summary).toMatchObject({ gatePassed: true, passed: 1 });
+
+    const runs = await client.callTool({ name: "list_runs", arguments: {} });
+    expect((runs.structuredContent as { runs: { runId: string }[] }).runs[0].runId).toBe(out.runId);
+    expect(hits.size).toBe(2); // requests really were spread over both instances
+    await client.close();
+  });
+
+  it("still serves 2025-era clients from the same factory", async () => {
+    process.env.AGENT_EVAL_RUNS_DIR = await mkdtemp(join(tmpdir(), "runs-"));
+    const { client } = await connect("legacy");
+    expect(client.getNegotiatedProtocolVersion()).toBe("2025-11-25");
+    const res = await client.callTool({ name: "run_suite", arguments: { path: await writeSuite() } });
+    expect((res.content as { text: string }[])[0].text).toMatch(/mcp — PASS/);
+    await client.close();
   });
 });

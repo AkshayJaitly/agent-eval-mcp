@@ -24,3 +24,12 @@
 .rawpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .rawpair pre{border-left-color:#3a3d42;max-height:320px;overflow:auto}
 @media(max-width:700px){.rawpair{grid-template-columns:minmax(0,1fr)}.ms{margin-left:0}}
+.seg{display:flex;border:1px solid #3a3d42;border-radius:8px;overflow:hidden}
+.sctl .seg button{border:0;border-radius:0;background:none;color:#a1a5ac;min-height:40px;padding:0 12px;font:500 13px Geist,sans-serif}
+.sctl .seg button.on{background:#e9eaec;color:#0b0c0d}
+.sctl .seg button:first-child{background:none;color:#a1a5ac;border-color:transparent}
+.sctl .seg button.on:first-child{background:#e9eaec;color:#0b0c0d}
+.call .nm{color:#e9eaec}
+.inst{font:13px "Geist Mono",monospace;color:#0b0c0d;background:#a1a5ac;border-radius:4px;padding:1px 6px;white-space:nowrap}
+.snote{margin:0;padding:12px 16px;border-top:1px solid #2a2d31;font-size:13px;color:#a1a5ac}
+.snote code{color:#ffb38f}

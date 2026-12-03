@@ -53,3 +53,4 @@ td code{font-size:14px;font-weight:500}
 @media(max-width:900px){.head,.two{grid-template-columns:minmax(0,1fr)}.line{grid-template-columns:minmax(0,1fr);gap:0}.line::before{left:9px;right:auto;top:8px;bottom:8px;width:4px;height:auto}.line li{padding:0 0 22px 40px}.grid3{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.nav nav{flex-wrap:nowrap;overflow-x:auto;width:100%}.drow{padding:12px;font-size:14px}}
 td:first-child{white-space:nowrap}
+.grid3>:last-child:nth-child(odd){grid-column:1/-1}
