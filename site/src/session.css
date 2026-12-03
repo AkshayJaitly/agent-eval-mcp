@@ -1,0 +1,26 @@
+.session{border-radius:14px;overflow:hidden;background:var(--code);color:var(--codeink);border:1px solid #2a2d31;margin-top:24px}
+.sbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #2a2d31}
+.live{display:flex;align-items:center;gap:8px;font:500 14px "Geist Mono",monospace;color:#a1a5ac}
+.live i{width:9px;height:9px;border-radius:50%;background:#3ccf7e;box-shadow:0 0 0 3px rgb(60 207 126/.2)}
+.sctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sctl button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid #3a3d42;background:none;color:#e9eaec;font:500 14px Geist,sans-serif;cursor:pointer}
+.sctl button:first-child{background:var(--or);border-color:var(--or);color:#0b0c0d}
+.sctl button:disabled{opacity:.5;cursor:default}
+.raw{display:flex;align-items:center;gap:6px;font-size:14px;color:#a1a5ac;min-height:40px;padding:0 6px;cursor:pointer}
+.raw input{accent-color:var(--or);width:18px;height:18px}
+.steps{list-style:none;margin:0;padding:6px 0;max-height:640px;overflow-y:auto}
+.step{padding:14px 16px;border-bottom:1px solid #1f2226;animation:in .35s ease-out}
+.step:last-child{border-bottom:0}
+.wait{color:#a1a5ac;font-size:14px}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.ask{font-size:15px;color:#e9eaec;margin-bottom:8px}
+.call{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:14px;margin-bottom:8px}
+.arrow{color:var(--or);font-weight:700}
+.call code{color:#ffb38f;font-size:14px}
+.call .args{color:#a1a5ac}
+.ms{margin-left:auto;font:13px "Geist Mono",monospace;color:#7d8189;white-space:nowrap}
+.res,.rawpair pre{margin:0;padding:12px 14px;border-radius:8px;background:#16181b;font:13.5px/1.55 "Geist Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid #3ccf7e}
+.res.bad{border-left-color:#ff6b6b}
+.rawpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.rawpair pre{border-left-color:#3a3d42;max-height:320px;overflow:auto}
+@media(max-width:700px){.rawpair{grid-template-columns:minmax(0,1fr)}.ms{margin-left:0}}

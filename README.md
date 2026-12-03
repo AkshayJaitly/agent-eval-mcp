@@ -18,6 +18,19 @@ Any MCP client (Claude Desktop, Claude Code, Cursor) can call it, so an agent ca
 
 The [live demo](https://akshayjaitly.github.io/agent-eval-mcp/) runs the harness's real scorer code in your browser. The MCP server itself runs locally over stdio (see Quick start); GitHub Pages only hosts static files, so it can't run the server.
 
+## A real MCP session
+
+![A recorded MCP session: run_suite passes, the regressed agent fails on a required prompt-injection case, compare_runs and get_run show the leak](docs/screenshots/session.png)
+
+Recorded from the actual server over stdio with `scripts/record-session.mjs`: the JSON-RPC requests an MCP client sends and the server's real replies. The site can replay it step by step or show the raw JSON-RPC. Reproduce it:
+
+```bash
+npm run build
+node dist/cli.js run examples/suites/fintech-agent.yaml            # PASS, exit 0
+node dist/cli.js run examples/suites/fintech-agent-regressed.yaml  # FAIL, exit 1: required case leaked the prompt
+node scripts/record-session.mjs                                     # re-record the transcript for the site
+```
+
 ## Why
 
 Agents break quietly: a prompt tweak fixes one case and regresses three others. This harness keeps a saved history of runs, shows exactly which cases flipped, and fails CI when the pass rate drops below the gate.

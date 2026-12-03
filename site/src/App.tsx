@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Bench } from "./Bench";
+import { Session } from "./Session";
 import { DIFF, SCORERS, TOOLS } from "./data";
 import "./sections.css";
 
@@ -84,6 +85,7 @@ export function App() {
             <span className="dot" aria-hidden /> agent-eval-mcp
           </a>
           <nav className="scroll">
+            <a href="#session">Live session</a>
             <a href="#how">How it works</a>
             <a href="#tools">MCP tools</a>
             <a href="#regressions">Regressions</a>
@@ -113,6 +115,18 @@ export function App() {
               </div>
             </div>
             <Bench />
+          </div>
+        </section>
+
+        <section id="session" className="band alt">
+          <div className="wrap">
+            <div className="head">
+              <h2>A real MCP session, catching a prompt leak</h2>
+              <p className="lede">
+                Recorded from the actual server over stdio: the JSON-RPC requests an MCP client like Claude sends, and the server's real replies. Replay it, or flip to raw JSON-RPC. Regenerate it with <code>node scripts/record-session.mjs</code>.
+              </p>
+            </div>
+            <Session />
           </div>
         </section>
 
