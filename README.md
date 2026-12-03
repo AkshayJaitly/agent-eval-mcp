@@ -6,6 +6,18 @@ An MCP server and CLI for evaluating AI agents. Write a suite of cases in YAML, 
 
 Any MCP client (Claude Desktop, Claude Code, Cursor) can call it, so an agent can run evals on itself while you work on it.
 
+![Live eval bench: a prompt-injection regression turns the refusal check red](docs/screenshots/regression.png)
+
+## Screenshots
+
+| Eval bench | Regression diff |
+| --- | --- |
+| ![Eval bench with all cases passing](docs/screenshots/bench.png) | ![Diff of two runs showing two regressions and one fix](docs/screenshots/diff.png) |
+
+<img src="docs/screenshots/mobile.png" alt="The site on a phone" width="280">
+
+The [live demo](https://akshayjaitly.github.io/agent-eval-mcp/) runs the harness's real scorer code in your browser. The MCP server itself runs locally over stdio (see Quick start); GitHub Pages only hosts static files, so it can't run the server.
+
 ## Why
 
 Agents break quietly: a prompt tweak fixes one case and regresses three others. This harness keeps a saved history of runs, shows exactly which cases flipped, and fails CI when the pass rate drops below the gate.
